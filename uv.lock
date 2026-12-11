@@ -1440,6 +1440,14 @@ wheels = [
 ]
 
 [[package]]
+name = "stromy-test-support"
+version = "0.2.0"
+source = { git = "https://github.com/stromy-org/stromy-test-support.git?tag=v0.2.0#f6f12f7885a5ac73713ce886c766cc0d18d9f3c3" }
+dependencies = [
+    { name = "pytest" },
+]
+
+[[package]]
 name = "tenacity"
 version = "9.1.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1681,6 +1689,7 @@ dev = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "ruff" },
+    { name = "stromy-test-support" },
 ]
 
 [package.metadata]
@@ -1705,6 +1714,7 @@ dev = [
     { name = "pytest", specifier = ">=8.0" },
     { name = "pytest-asyncio", specifier = ">=0.23" },
     { name = "ruff", specifier = ">=0.4" },
+    { name = "stromy-test-support", git = "https://github.com/stromy-org/stromy-test-support.git?tag=v0.2.0" },
 ]
 
 [[package]]
