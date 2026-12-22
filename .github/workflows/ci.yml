@@ -60,7 +60,7 @@ jobs:
             docker exec "$cid" psql -U wrc -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET $s"
           done
           docker exec "$cid" psql -U wrc -v ON_ERROR_STOP=1 -c "SELECT pg_reload_conf()"
-          v=unset
+          v='unset'
           for _ in $(seq 1 15); do
             v=$(docker exec "$cid" psql -U wrc -Atc "SHOW fsync")
             if [ "$v" = off ]; then exit 0; fi
