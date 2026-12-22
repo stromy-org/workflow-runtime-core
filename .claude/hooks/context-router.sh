@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # context-router.sh — PreToolUse(Bash|Read|Edit|Write|Grep|Glob) reference loader.
+# ci-inputs: .claude/instruction-routes.json scripts/instruction_routes.py .claude/rules/**
 #
 # WHY THIS EXISTS (measured 2026-09-04).
 # The org's instruction files defer detail behind pointers ("see docs/operating-rules/…").
@@ -82,17 +83,26 @@ _family_root() {
   esac
 }
 
+# ORG-664: ONE jq reads every field this hook needs (it was five to seven forks per
+# call, each one costing scheduler time on a loaded machine). `@sh` quotes each value
+# for the eval, so a command with quotes or newlines cannot inject anything.
+_FIELDS="$(printf '%s' "$INPUT" | jq -r '
+  @sh "EVT=\(.hook_event_name // "") SRC=\(.source // "") TOOL=\(.tool_name // "") SESSION_ID=\(.session_id // "")
+       GPATH=\(.tool_input.path? // "")
+       SUBJECT=\([.tool_input.file_path? // empty, .tool_input.path? // empty, .tool_input.pattern? // empty, .tool_input.command? // empty] | join(" "))"' 2>/dev/null)" || exit 0
+EVT="" SRC="" TOOL="" SESSION_ID="" GPATH="" SUBJECT=""
+eval "$_FIELDS" 2>/dev/null || exit 0
+
 # A compaction drops injected context: re-arm THIS session only (ORG-PLAN-412 C8).
-if [ "$(printf '%s' "$INPUT" | jq -r '.hook_event_name // empty' 2>/dev/null)" = "SessionStart" ]; then
-  [ "$(printf '%s' "$INPUT" | jq -r '.source // empty' 2>/dev/null)" = "compact" ] || exit 0
-  SESSION="$(printf '%s' "$INPUT" | jq -r '.session_id // empty' 2>/dev/null)"
+if [ "$EVT" = "SessionStart" ]; then
+  [ "$SRC" = "compact" ] || exit 0
+  SESSION="$SESSION_ID"
   case "$SESSION" in ''|*/*|.|..) exit 0 ;; esac
   ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
   rm -rf "$(_family_root "$ROOT")/.claude/.instruction-router/$SESSION" 2>/dev/null
   exit 0
 fi
 
-TOOL="$(printf '%s' "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null)" || exit 0
 case "$TOOL" in
   Bash|Read|Edit|Write|Grep|Glob) ;;
   *) exit 0 ;;
@@ -103,26 +113,22 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 [ -f "$ROOT/.claude/instruction-routes.json" ] || exit 0
 [ -f "$ROOT/scripts/instruction_routes.py" ] || exit 0
 
-# The subject is whatever names a file: an explicit path, or the command text.
-SUBJECT="$(printf '%s' "$INPUT" | jq -r '
-  [.tool_input.file_path? // empty,
-   .tool_input.path?      // empty,
-   .tool_input.pattern?   // empty,
-   .tool_input.command?   // empty] | join(" ")' 2>/dev/null)" || exit 0
-[ -n "${SUBJECT// /}" ] || exit 0
+# The subject is whatever names a file: an explicit path, or the command text (read above).
+# A `case` test, never `${SUBJECT// /}`: SUBJECT is the whole command text, and bash
+# 3.2's substitution cost explodes with its length (see the PAYLOAD note at the end).
+case "$SUBJECT" in *[!\ ]*) ;; *) exit 0 ;; esac
 
 # A Grep/Glob over a DIRECTORY passes it bare (`stromy/agents`), which a
 # `stromy/agents/**` route cannot match. Marking a real directory with a
 # trailing slash fixes that without letting a bare WORD in prose or a Bash
 # command match a directory glob (ORG-PLAN-331 C11).
 if [ "$TOOL" = "Grep" ] || [ "$TOOL" = "Glob" ]; then
-  GPATH="$(printf '%s' "$INPUT" | jq -r '.tool_input.path? // empty' 2>/dev/null)"
   if [ -n "$GPATH" ] && [ "${GPATH%/}" = "$GPATH" ] && [ -d "$GPATH" ]; then
     SUBJECT="${SUBJECT/$GPATH/$GPATH/}"
   fi
 fi
 
-SESSION="$(printf '%s' "$INPUT" | jq -r '.session_id // "nosession"' 2>/dev/null)"
+SESSION="${SESSION_ID:-nosession}"
 STATE="$(_family_root "$ROOT")/.claude/.instruction-router/${SESSION}"
 mkdir -p "$STATE" 2>/dev/null || exit 0
 # The rule's source identity: its repo's origin (owner/repo), else its toplevel
@@ -162,12 +168,43 @@ PARKED_FLAG=""
 # session per record.
 if [ "$TOOL" != "Bash" ] && [ -d "$ROOT/.claude/.sessions" ]; then
   PARKED="$(python3 - "$ROOT" "$SUBJECT" "$STATE" <<'PY' 2>/dev/null
-import glob, json, os, sys
+import glob, json, os, subprocess, sys
 root, subject, state = sys.argv[1], sys.argv[2], sys.argv[3]
 # realpath both sides: git reports /private/var/… where a tool passes /var/…
 rel = (os.path.relpath(os.path.realpath(subject), os.path.realpath(root))
        if os.path.isabs(subject) else subject)
 out = []
+
+
+def git_ok(*args):
+    try:
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, timeout=5).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def blob(spec):
+    try:
+        p = subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", spec],
+                           capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def dead(r):
+    """ORG-728: a record that no longer means anything is not replayed.
+    A parked ref that does not resolve is retired; a parked ref whose copy of this path
+    already equals the one on origin/main adds nothing; an UNPUBLISHED record whose path matches
+    origin/main with no working-tree diff was published since. Anything unprovable shows."""
+    on_origin = blob(f"origin/main:{rel}")
+    if r.get("ref"):
+        if not git_ok("rev-parse", "--verify", "--quiet", f"{r['ref']}^{{commit}}"):
+            return True
+        return on_origin is not None and blob(f"{r['ref']}:{rel}") == on_origin
+    return on_origin is not None and git_ok("diff", "--quiet", "origin/main", "--", rel)
+
+
 for rec in sorted(glob.glob(os.path.join(root, ".claude/.sessions/*.nonterminal"))):
     owner = os.path.basename(rec)[: -len(".nonterminal")]
     try:
@@ -178,7 +215,7 @@ for rec in sorted(glob.glob(os.path.join(root, ".claude/.sessions/*.nonterminal"
         if rel not in r.get("paths", []):
             continue
         key = os.path.join(state, "parked-" + (r.get("ref") or owner + r.get("at", "")).replace("/", "_"))
-        if os.path.exists(key):
+        if os.path.exists(key) or dead(r):
             continue
         open(key, "w").close()
         if r.get("ref"):

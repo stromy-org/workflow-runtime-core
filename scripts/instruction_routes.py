@@ -332,7 +332,47 @@ def _segment_is_mutating(tokens: list[str], raw_segment: str) -> bool:
         return True
     if "git" in tokset and tokset & {"add", "rm", "mv"}:
         return True
-    return ">" in raw_segment  # redirection: `>` / `>>`, fd-juggling included
+    return _redirect_writes_file(raw_segment)
+
+
+# A redirect writes a file unless its target is a null/std device or another
+# fd (ORG-PLAN-514 C3). `2>/dev/null` on a read-only `grep` used to classify
+# it as a write and load authoring rules into a read-only command.
+_QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+_REDIRECT_OP = re.compile(r"(?:\d+|&)?(>>?|>\|)(&?)[ \t]*([^\s;|&<>()]*)")
+_NON_FILE_TARGETS = frozenset({"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/tty"})
+# A quoted `>` is program text for these verbs (a shell string, an awk `print >`),
+# so it stays a conservative write.
+_PROGRAM_VERBS = frozenset({
+    "bash", "sh", "zsh", "dash", "ksh", "eval", "ssh", "xargs", "awk", "gawk", "sed",
+    "perl", "python", "python3", "node", "ruby",
+})
+
+
+def _redirect_writes_file(raw_segment: str) -> bool:
+    """Does this segment redirect output into a FILE (not a device or an fd)?
+
+    Null/fd redirects never make a segment mutating on their own; they also never
+    override a mutating verb (checked before this). Quoted text is data for
+    ordinary verbs (`echo '>'`), but program text for a shell verb, which stays a
+    write. A dynamic or empty target (`> "$f"`, `>$(…)`) is a write.
+    """
+    words = raw_segment.split()
+    verb = os.path.basename(words[0].strip("\"'")) if words else ""
+    if verb in _PROGRAM_VERBS and any(">" in q for q in _QUOTED.findall(raw_segment)):
+        return True
+    unquoted = _QUOTED.sub("Q", raw_segment)
+    # A quoted redirect TARGET (`> "out.txt"`) was replaced by Q: still a file.
+    for m in _REDIRECT_OP.finditer(unquoted):
+        dup, target = m.group(2), m.group(3)
+        if dup:  # `2>&1`, `>&2`, `>&-`: fd duplication or close
+            if re.fullmatch(r"\d+|-", target):
+                continue
+            return True  # `>&file` is bash for "stdout+stderr to file"
+        if target in _NON_FILE_TARGETS or re.fullmatch(r"/dev/fd/\d+", target):
+            continue
+        return True  # a path, an empty/dynamic target, or a quoted placeholder
+    return False
 
 
 # Verbs whose segment only READS what it names (ORG-PLAN-482 C3). A segment is
