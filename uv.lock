@@ -4,15 +4,15 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "aio-pika"
-version = "10.2.7"
+version = "10.2.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiormq" },
     { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/78/ba/ae3010e2a788076e39a63bd7ba26571c64cf2e26cb8807ee875f1ee9774f/aio_pika-10.2.7.tar.gz", hash = "sha256:440ddd5081d62f1d4c8ad737226a158dc2794fdb2de712dd261cf07e2cc7f66c", size = 106654, upload-time = "2026-12-15T21:42:21.214Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/28/7b0712949837b2b81e1a82495824dfa32c37c600e6e5ef9842e9a86292b7/aio_pika-10.2.8.tar.gz", hash = "sha256:59d0cbd18be817156fd3f1b675c8409e716cd55f78723eae79a66f0adf066b42", size = 99561, upload-time = "2026-12-26T14:25:07.057Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a5/c0/312669230c86993e229eae5452cdece8c9ff85c5a6b1a364c74fa91e2b76/aio_pika-10.2.7-py3-none-any.whl", hash = "sha256:027bb75e9be4938f06e318cca4dee6868b34039f49250de245585364b23d42c3", size = 62614, upload-time = "2026-12-15T21:42:20.077Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/15/029f974843d32d2eece18e525b6f375f1c67e00dc44a6dc3d1793a47bced/aio_pika-10.2.8-py3-none-any.whl", hash = "sha256:fb9faf4ca17323dd2e46cb695230d4b44fa978bb104fab24572049c5e17914bb", size = 62730, upload-time = "2026-12-26T14:25:05.59Z" },
 ]
 
 [[package]]
@@ -467,7 +467,7 @@ wheels = [
 
 [[package]]
 name = "langgraph"
-version = "1.3.5"
+version = "1.3.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain-core" },
@@ -477,9 +477,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "xxhash" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f3/9e/666b7cb15c08ed3772041ac6f101cd9af162061aa90329866290033bac59/langgraph-1.3.5.tar.gz", hash = "sha256:13bd5c5a47b3a16b0b5b7eb8d760517f16033bd2d8af1a04377b0a0c03651636", size = 830852, upload-time = "2026-12-18T16:12:07.974Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c7/fd/8848ede49bf4ac61ab26aed865819c5a70dac7179f563fdb3ab6b6eb1458/langgraph-1.3.6.tar.gz", hash = "sha256:4e9efa2168ce3e9412f3f407c6c684d8a0356225a479a04f2359a41e377bb181", size = 832883, upload-time = "2026-12-22T18:54:28.046Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8c/f1/961fcdcc009a73273f1799d335d5af962c628749377b0e6ca6deeb1eb5d0/langgraph-1.3.5-py3-none-any.whl", hash = "sha256:4648dbd433761e0a38049e470225ad17c9163808beb1c8fabc7019f166a2dd14", size = 279891, upload-time = "2026-12-18T16:12:06.943Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/99/5017f6757974ebedb130f564814ce21e8daf083279e1ead445b707519eff/langgraph-1.3.6-py3-none-any.whl", hash = "sha256:08916aa216b6da82669f1e4d733633ab32248398696c43eb60a0148c175b03d7", size = 280583, upload-time = "2026-12-22T18:54:26.54Z" },
 ]
 
 [[package]]
@@ -497,7 +497,7 @@ wheels = [
 
 [[package]]
 name = "langgraph-checkpoint-postgres"
-version = "3.3.0"
+version = "3.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langgraph-checkpoint" },
@@ -505,9 +505,9 @@ dependencies = [
     { name = "psycopg" },
     { name = "psycopg-pool" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a4/0c/4fb4b960ea31a77f8f2bf53ca8d0ef7a561a97d5753923a34dc372e56526/langgraph_checkpoint_postgres-3.3.0.tar.gz", hash = "sha256:2c32417f477bd3cc2ec6bef3cb431e80ddb27efcc6980ca32fc887d54e0e854b", size = 153822, upload-time = "2026-12-10T17:27:04.355Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/fb/b0689828e1d755722318783620b6d3f84f680950a6253ae5aa04ba3ae201/langgraph_checkpoint_postgres-3.3.1.tar.gz", hash = "sha256:833f71a13be2ac508a9d2ca3155053477eb3914a1b2a72ed452d8a41762dc3c1", size = 154812, upload-time = "2026-12-29T05:17:36.385Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/07/c8/7a217a3143305fe1fbb539d51dce9c6484bc8cd0e359169a3f9a369934be/langgraph_checkpoint_postgres-3.3.0-py3-none-any.whl", hash = "sha256:e53af9d85a5164ce70de8f5937edd8c68371d74eee1e1b8d64dbff7d2ad00249", size = 56290, upload-time = "2026-12-10T17:27:03.335Z" },
+    { url = "https://files.pythonhosted.org/packages/56/56/8776756da00cca1df128862e8ae08cfc9d2adac10c65f013f45f0da453a7/langgraph_checkpoint_postgres-3.3.1-py3-none-any.whl", hash = "sha256:8ab653428b99e6521b492adcfc428817323531ed432508ad9569b1b469aab88e", size = 57787, upload-time = "2026-12-29T05:17:35.373Z" },
 ]
 
 [[package]]
